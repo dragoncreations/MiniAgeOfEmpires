@@ -1,5 +1,17 @@
+# Środowisko wirtualne
 .venv/
+venv/
+env/
+
+# Pliki cache Pythona
 __pycache__/
 *.py[cod]
+*$py.class
+
+# Ustawienia edytora (zostawiamy .continue/ w repozytorium!)
 .vscode/
+.idea/
+
+# Systemowe (Windows / macOS)
 Thumbs.db
+.DS_Store
