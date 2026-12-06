@@ -1,14 +1,41 @@
+from enum import Enum
 from typing import List
 
+class UnitState(Enum):
+    IDLE = 1
+    MOVING = 2
+    GATHERING = 3
+    ATTACKING = 4
+
+
 class Unit:
-    """Reprezentacja pojedynczej jednostki w grze."""
+    """Reprezentacja pojedynczej jednostki w grze z maszyną stanów."""
 
     def __init__(self, x: float, y: float, unit_type: str) -> None:
         self.x: float = x
         self.y: float = y
         self.unit_type: str = unit_type
         self.health: int = 100
+        self.state: UnitState = UnitState.IDLE
+        self.target_x: float = x
+        self.target_y: float = y
 
+    def update(self, dt: float) -> None:
+        """Logika ruchu i zachowania jednostki."""
+        if self.state == UnitState.MOVING:
+            dx = self.target_x - self.x
+            dy = self.target_y - self.y
+            dist = (dx ** 2 + dy ** 2) ** 0.5
+            speed = 100.0  # px/s
+            step = speed * dt
+
+            if dist <= step:
+                self.x = self.target_x
+                self.y = self.target_y
+                self.state = UnitState.IDLE
+            else:
+                self.x += (dx / dist) * step
+                self.y += (dy / dist) * step
 
 class Building:
     """Reprezentacja budynku w grze."""

@@ -22,4 +22,9 @@ class GameState:
 
     def update(self, dt: float) -> None:
         """Aktualizacja logiki stanu gry w każdej klatce."""
-        pass
+        for unit in self.units:
+            unit.update(dt)
+
+    def can_order_attack(self) -> bool:
+        """Sprawdzenie ograniczenia zasobów: minimalna ilość złota (np. 10) do wykonania ataku."""
+        return self.gold >= 10
