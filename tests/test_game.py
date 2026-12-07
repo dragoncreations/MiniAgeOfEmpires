@@ -2,6 +2,7 @@ import pygame
 from src.entities import Unit, UnitState, Building, TileMap
 from src.game_state import GameState
 from src.game_camera import Camera
+from src.renderer import Renderer
 
 def test_stage_1_and_2_entities_and_tilemap() -> None:
     """Testuje podstawowe elementy gry (Etap 2): Unit, Building, TileMap."""
@@ -85,3 +86,16 @@ def test_stage_6_renderer_and_multiple_units() -> None:
     # Jednostki powinny się przesunąć
     for unit in game.units:
         assert unit.x > 150.0
+
+def test_stage_7_renderer_graphics_setup() -> None:
+    """Testuje poprawność inicjalizacji grafik początkowych w Rendererze (Etap 7)."""
+    pygame.init()
+    screen = pygame.Surface((800, 600))
+    renderer = Renderer(screen, 32)
+
+    # Sprawdzenie buforowanych kolorów kafelków
+    assert renderer.tile_colors[0] == (34, 139, 34)    # Trawa
+    assert renderer.tile_colors[1] == (30, 144, 255)   # Woda
+    assert renderer.tile_colors[2] == (218, 165, 32)   # Złoto
+
+    pygame.quit()
