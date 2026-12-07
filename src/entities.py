@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import List
+from typing import List, Tuple
 
 class UnitState(Enum):
     IDLE = 1
@@ -9,32 +9,40 @@ class UnitState(Enum):
 
 
 class Unit:
-    """Reprezentacja pojedynczej jednostki w grze z maszyną stanów."""
-
+    """Reprezentuje jednostkę w grze."""
     def __init__(self, x: float, y: float, unit_type: str) -> None:
         self.x: float = x
         self.y: float = y
-        self.unit_type: str = unit_type
-        self.health: int = 100
-        self.state: UnitState = UnitState.IDLE
         self.target_x: float = x
         self.target_y: float = y
+        self.unit_type: str = unit_type
+        self.state: UnitState = UnitState.IDLE
+        self.path: List[Tuple[float, float]] = []  # Lista punktów ścieżki (waypoints)
 
     def update(self, dt: float) -> None:
-        """Aktualizacja logiki jednostki (ruch w przestrzeni siatki)."""
+        """Aktualizacja ruchu jednostki wzdłuż ścieżki A*."""
         if self.state == UnitState.MOVING:
-            dx = self.target_x - self.x
-            dy = self.target_y - self.y
+            if not self.path:
+                self.state = UnitState.IDLE
+                return
+
+            # Celuj w pierwszy punkt z kolejki ścieżki
+            target_wx, target_wy = self.path[0]
+
+            dx = target_wx - self.x
+            dy = target_wy - self.y
             dist = (dx ** 2 + dy ** 2) ** 0.5
 
-            # Prędkość poruszania się po siatce (np. 5 kafelków na sekundę)
-            speed = 5.0
+            speed = 3.0  # Prędkość poruszania się po siatce
             step = speed * dt
 
             if dist <= step:
-                self.x = self.target_x
-                self.y = self.target_y
-                self.state = UnitState.IDLE
+                # Osiągnęliśmy punkt pośredni, przechodzimy do następnego
+                self.x = target_wx
+                self.y = target_wy
+                self.path.pop(0)
+                if not self.path:
+                    self.state = UnitState.IDLE
             else:
                 self.x += (dx / dist) * step
                 self.y += (dy / dist) * step

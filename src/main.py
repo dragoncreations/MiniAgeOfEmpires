@@ -4,6 +4,7 @@ from src.game_camera import Camera
 from src.game_state import GameState
 from src.renderer import Renderer
 from src.entities import UnitState
+from src.pathfinding import find_path
 
 def main() -> None:
     pygame.init()
@@ -18,9 +19,25 @@ def main() -> None:
     # Inicjalizacja stanu gry i mapy 50x50
     game_state = GameState(50, 50, tile_size)
 
+    # --- Centrowanie kamery na bazie (2, 2) ---
+    base_building = game_state.buildings[0]
+    tile_w = tile_size * 2
+    tile_h = tile_size
+    iso_bx = (base_building.x - base_building.y) * (tile_w / 2)
+    iso_by = (base_building.x + base_building.y) * (tile_h / 2)
+
+    # Ustawienie kamery, aby środek ekranu przypadał na bazę
+    camera.x = iso_bx - width // (2 * camera.zoom) + tile_w // 2
+    camera.y = iso_by - height // (2 * camera.zoom) + tile_h // 2
+    # ------------------------------------------
+
     # Dodanie początkowych złóż na mapie
     game_state.tile_map.set_tile(5, 5, 2)
     game_state.tile_map.set_tile(5, 6, 2)
+
+    # Dodanie rzeczki/wody (typ 1) blokującej przejście
+    for y in range(0, 10):
+        game_state.tile_map.set_tile(7, y, 1)
 
     renderer = Renderer(screen, tile_size)
 
@@ -37,17 +54,26 @@ def main() -> None:
                     mx, my = event.pos
                     world_x, world_y = camera.screen_to_iso(mx, my, tile_size * 2, tile_size)
 
-                    # Korekta przesunięcia o 1 wiersz
-                    world_x = round(world_x) - 1
-                    world_y = round(world_y)
+                    goal_x = int(round(world_x) - 1)
+                    goal_y = int(round(world_y))
 
-                    world_x = max(0.0, min(49.0, world_x))
-                    world_y = max(0.0, min(49.0, world_y))
+                    goal_x = max(0, min(49, goal_x))
+                    goal_y = max(0, min(49, goal_y))
 
                     if game_state.units:
-                        game_state.units[0].target_x = world_x
-                        game_state.units[0].target_y = world_y
-                        game_state.units[0].state = UnitState.MOVING
+                        unit = game_state.units[0]
+                        start_x = int(round(unit.x))
+                        start_y = int(round(unit.y))
+
+                        # Wykluczamy klikniętą jednostkę z jej własnych przeszkód
+                        obstacles = game_state.get_obstacles(excluding_unit=unit)
+                        raw_path = find_path(start_x, start_y, goal_x, goal_y, game_state.tile_map.width, game_state.tile_map.height, obstacles)
+
+                        if raw_path:
+                            unit.path = [(float(px), float(py)) for px, py in raw_path]
+                            unit.target_x = float(goal_x)
+                            unit.target_y = float(goal_y)
+                            unit.state = UnitState.MOVING
 
         # Sterowanie kamerą (WSAD lub strzałki)
         keys = pygame.key.get_pressed()
