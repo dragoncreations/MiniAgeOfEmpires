@@ -21,12 +21,14 @@ class Unit:
         self.target_y: float = y
 
     def update(self, dt: float) -> None:
-        """Logika ruchu i zachowania jednostki."""
+        """Aktualizacja logiki jednostki (ruch w przestrzeni siatki)."""
         if self.state == UnitState.MOVING:
             dx = self.target_x - self.x
             dy = self.target_y - self.y
             dist = (dx ** 2 + dy ** 2) ** 0.5
-            speed = 100.0  # px/s
+
+            # Prędkość poruszania się po siatce (np. 5 kafelków na sekundę)
+            speed = 5.0
             step = speed * dt
 
             if dist <= step:

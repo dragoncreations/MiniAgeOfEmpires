@@ -33,10 +33,17 @@ def main() -> None:
             if event.type == pygame.QUIT:
                 running = False
             elif event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:  # Lewy przycisk myszy - ruch jednostki
+                if event.button == 1:  # Lewy przycisk myszy
                     mx, my = event.pos
-                    world_x = mx / camera.zoom + camera.x
-                    world_y = my / camera.zoom + camera.y
+                    world_x, world_y = camera.screen_to_iso(mx, my, tile_size * 2, tile_size)
+
+                    # Korekta przesunięcia o 1 wiersz
+                    world_x = round(world_x) - 1
+                    world_y = round(world_y)
+
+                    world_x = max(0.0, min(49.0, world_x))
+                    world_y = max(0.0, min(49.0, world_y))
+
                     if game_state.units:
                         game_state.units[0].target_x = world_x
                         game_state.units[0].target_y = world_y

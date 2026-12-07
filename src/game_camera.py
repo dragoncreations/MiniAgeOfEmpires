@@ -28,3 +28,19 @@ class Camera:
         max_y = min(map_height, int((self.y + self.height / self.zoom) // self.tile_size) + 2)
 
         return min_x, max_x, min_y, max_y
+
+    def screen_to_iso(self, screen_x: float, screen_y: float, tile_width: int, tile_height: int) -> Tuple[float, float]:
+        """Dokładne wyznaczenie kafelka na podstawie pozycji ekranowej myszy."""
+        # 1. Przejście do współrzędnych świata uwzględniających kamerę i zoom
+        wx = screen_x / self.zoom + self.x
+        wy = screen_y / self.zoom + self.y
+
+        # 2. Odwrócenie układu izometrycznego 2:1
+        # Skoro iso_x = (x - y) * (tw/2) i iso_y = (x + y) * (th/2)
+        tw2 = tile_width / 2
+        th2 = tile_height / 2
+
+        gx = (wx / tw2 + wy / th2) / 2
+        gy = (wy / th2 - wx / tw2) / 2
+
+        return float(gx), float(gy)

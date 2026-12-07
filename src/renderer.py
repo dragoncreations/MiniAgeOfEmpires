@@ -19,41 +19,65 @@ class Renderer:
         }
 
     def render(self, camera: Camera, tile_map: TileMap, game_state: GameState) -> None:
-        """Rysuje mapę, budynki oraz jednostki z uwzględnieniem kamery i początkowej grafiki."""
+        """Rysuje mapę w rzucie izometrycznym."""
         self.screen.fill((25, 25, 25))  # Ciemne tło
 
-        scaled_tile_size = int(self.tile_size * camera.zoom)
-        min_x, max_x, min_y, max_y = camera.get_visible_tile_bounds(tile_map.width, tile_map.height)
+        tile_w = self.tile_size * 2
+        tile_h = self.tile_size
 
-        # 1. Renderowanie mapy (Początkowa grafika kafelków i obramowań)
-        for x in range(min_x, max_x):
-            for y in range(min_y, max_y):
+        # 1. Renderowanie kafelków jako romby izometryczne
+        for x in range(tile_map.width):
+            for y in range(tile_map.height):
                 tile_type = tile_map.tiles[x][y]
                 color = self.tile_colors.get(tile_type, (50, 50, 50))
 
-                screen_x = int((x * self.tile_size - camera.x) * camera.zoom)
-                screen_y = int((y * self.tile_size - camera.y) * camera.zoom)
+                # Transformacja izometryczna na ekran
+                iso_x = (x - y) * (tile_w / 2)
+                iso_y = (x + y) * (tile_h / 2)
 
-                rect = pygame.Rect(screen_x, screen_y, scaled_tile_size, scaled_tile_size)
-                pygame.draw.rect(self.screen, color, rect)
-                # Wyraźniejsze obramowanie kafelka dla lepszej czytelności graficznej
-                pygame.draw.rect(self.screen, (50, 50, 50), rect, 1)
+                screen_x = int((iso_x - camera.x) * camera.zoom)
+                screen_y = int((iso_y - camera.y) * camera.zoom)
 
-        # 2. Renderowanie budynków (Estetyczna baza z ramką)
+                # Definicja 4 wierzchołków rombu
+                points = [
+                    (screen_x + tile_w // 2, screen_y),
+                    (screen_x + tile_w, screen_y + tile_h // 2),
+                    (screen_x + tile_w // 2, screen_y + tile_h),
+                    (screen_x, screen_y + tile_h // 2)
+                ]
+
+                pygame.draw.polygon(self.screen, color, points)
+                pygame.draw.polygon(self.screen, (60, 60, 60), points, 1)  # Obramowanie rombu
+
+        # 2. Renderowanie budynków w izometrii (idealnie wycentrowane 2x2 kafelki)
         for b in game_state.buildings:
-            bx = int((b.x * self.tile_size - camera.x) * camera.zoom)
-            by = int((b.y * self.tile_size - camera.y) * camera.zoom)
-            b_rect = pygame.Rect(bx, by, scaled_tile_size * 2, scaled_tile_size * 2)
-            pygame.draw.rect(self.screen, (139, 69, 19), b_rect)  # Saddle Brown
-            pygame.draw.rect(self.screen, (200, 150, 50), b_rect, 2)  # Złota ramka budynku
+            iso_bx = (b.x - b.y) * (tile_w / 2)
+            iso_by = (b.x + b.y) * (tile_h / 2)
 
-        # 3. Renderowanie jednostek (Zróżnicowane kolory i obramowanie)
+            # Przesunięcie o -tile_w // 2 koryguje to "pół pola" przesunięcia
+            screen_x = int((iso_bx - camera.x) * camera.zoom) - tile_w // 2
+            screen_y = int((iso_by - camera.y) * camera.zoom)
+
+            points = [
+                (screen_x + tile_w, screen_y),                     # Góra
+                (screen_x + tile_w * 2, screen_y + tile_h),        # Prawa
+                (screen_x + tile_w, screen_y + tile_h * 2),        # Dół
+                (screen_x, screen_y + tile_h)                      # Lewa
+            ]
+
+            pygame.draw.polygon(self.screen, (139, 69, 19), points)  # Saddle Brown
+            pygame.draw.polygon(self.screen, (200, 150, 50), points, 2)  # Złota ramka
+
+        # 3. Renderowanie jednostek w izometrii (wyśrodkowane na rombie)
         for unit in game_state.units:
-            ux = int((unit.x - camera.x) * camera.zoom)
-            uy = int((unit.y - camera.y) * camera.zoom)
+            iso_ux = (unit.x - unit.y) * (tile_w / 2)
+            iso_uy = (unit.x + unit.y) * (tile_h / 2)
+
+            # Dodajemy przesunięcie o połowę szerokości i wysokości rombu, aby trafić w środek
+            ux = int((iso_ux - camera.x) * camera.zoom + tile_w // 2)
+            uy = int((iso_uy - camera.y) * camera.zoom + tile_h // 2)
             radius = max(4, int(8 * camera.zoom))
 
-            # Kolor zależny od typu jednostki
             u_color = (255, 255, 0) if unit.unit_type == "worker" else (255, 100, 100)
             pygame.draw.circle(self.screen, u_color, (ux, uy), radius)
-            pygame.draw.circle(self.screen, (255, 255, 255), (ux, uy), radius, 1)  # Biała obwódka
+            pygame.draw.circle(self.screen, (255, 255, 255), (ux, uy), radius, 1)

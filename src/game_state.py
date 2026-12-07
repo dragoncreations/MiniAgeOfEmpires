@@ -11,10 +11,10 @@ class GameState:
         # Inicjalizacja mapy świata
         self.tile_map: TileMap = TileMap(map_width, map_height, tile_size)
 
-        # Początkowe listy jednostek i budynków
+        # Początkowe pozycje jednostek na środkach kafelków obok bazy
         self.units: List[Unit] = [
-            Unit(150.0, 150.0, "worker"),
-            Unit(200.0, 180.0, "worker")
+            Unit(4.0, 2.0, "worker"),
+            Unit(4.0, 3.0, "worker")
         ]
         self.buildings: List[Building] = [
             Building(2, 2, "base")
