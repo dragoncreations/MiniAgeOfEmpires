@@ -63,3 +63,25 @@ def test_stage_5_camera() -> None:
     assert max_x > min_x
     assert min_y >= 0
     assert max_y > min_y
+
+def test_stage_6_renderer_and_multiple_units() -> None:
+    """Testuje stan wielu jednostek i obecność budynku (Etap 6)."""
+    game = GameState(50, 50, 32)
+
+    # Sprawdzenie budynków
+    assert len(game.buildings) == 1
+    assert game.buildings[0].building_type == "base"
+    assert game.buildings[0].x == 2
+    assert game.buildings[0].y == 2
+
+    # Sprawdzenie ruchu wielu jednostek
+    for unit in game.units:
+        unit.target_x = 300.0
+        unit.target_y = 300.0
+        unit.state = UnitState.MOVING
+
+    game.update(1.0)
+
+    # Jednostki powinny się przesunąć
+    for unit in game.units:
+        assert unit.x > 150.0
