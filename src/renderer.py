@@ -19,8 +19,8 @@ class Renderer:
         }
 
     def render(self, camera: Camera, tile_map: TileMap, game_state: GameState) -> None:
-        """Rysuje mapę w rzucie izometrycznym."""
-        self.screen.fill((25, 25, 25))  # Ciemne tło
+        """Główna metoda renderująca świat gry oraz minimapę."""
+        self.screen.fill((20, 20, 30))
 
         tile_w = self.tile_size * 2
         tile_h = self.tile_size
@@ -86,3 +86,73 @@ class Renderer:
                 pygame.draw.circle(self.screen, (0, 255, 0), (ux, uy), radius + 3, 2)
             else:
                 pygame.draw.circle(self.screen, (255, 255, 255), (ux, uy), radius, 1)
+
+        # --- KLASYCZNA KWADRATOWA MINIMAPA AOF ---
+        mm_size = 150
+        margin = 15
+        screen_w, screen_h = self.screen.get_size()
+        mm_x = screen_w - mm_size - margin
+        mm_y = screen_h - mm_size - margin
+
+        mm_surface = pygame.Surface((mm_size, mm_size))
+        mm_surface.fill((20, 20, 25))  # Ciemne tło ramki
+
+        map_w = game_state.tile_map.width
+        map_h = game_state.tile_map.height
+
+        def aoe_minimap_pos(gx: float, gy: float) -> tuple[int, int]:
+            nx = (gx - gy + map_h) / (map_w + map_h) * mm_size
+            ny = (gx + gy) / (map_w + map_h) * (mm_size / 2) + mm_size * 0.15
+            return int(nx), int(ny)
+
+        # 1. Rysowanie całego terenu (kafelki trawy i wody)
+        for x in range(map_w):
+            for y in range(map_h):
+                px, py = aoe_minimap_pos(x, y)
+                t_type = game_state.tile_map.tiles[x][y]
+
+                if t_type == 1:
+                    # Woda - odcień niebieskiego
+                    color = (40, 90, 180)
+                else:
+                    # Trawa / Ląd - klasyczny zielony odcień z AoE
+                    color = (50, 110, 45)
+
+                pygame.draw.circle(mm_surface, color, (px, py), 1)
+
+        # 2. Budynki
+        for b in game_state.buildings:
+            bx, by = aoe_minimap_pos(b.x, b.y)
+            pygame.draw.rect(mm_surface, (230, 180, 50), (bx - 1, by - 1, 3, 3))
+
+        # 3. Jednostki
+        for unit in game_state.units:
+            ux, uy = aoe_minimap_pos(unit.x, unit.y)
+            u_color = (255, 230, 50) if unit.unit_type == "worker" else (220, 40, 40)
+            pygame.draw.circle(mm_surface, u_color, (ux, uy), 1)
+
+        # 4. Ramka widoku kamery
+        sw = camera.screen_width / camera.zoom
+        sh = camera.screen_height / camera.zoom
+
+        corners = [
+            (camera.x, camera.y),
+            (camera.x + sw, camera.y),
+            (camera.x + sw, camera.y + sh),
+            (camera.x, camera.y + sh)
+        ]
+
+        mm_corners = []
+        tile_w = 64.0
+        tile_h = 32.0
+        for px, py in corners:
+            gx = (px / (tile_w / 2) + py / (tile_h / 2)) / 2.0
+            gy = (py / (tile_h / 2) - px / (tile_w / 2)) / 2.0
+            mm_corners.append(aoe_minimap_pos(gx, gy))
+
+        pygame.draw.polygon(mm_surface, (240, 240, 240), mm_corners, 1)
+
+        self.screen.blit(mm_surface, (mm_x, mm_y))
+        pygame.draw.rect(self.screen, (100, 100, 120), (mm_x, mm_y, mm_size, mm_size), 2)
+        # ----------------------------------------------------
+        pygame.display.flip()

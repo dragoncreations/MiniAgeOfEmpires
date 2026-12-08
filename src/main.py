@@ -47,6 +47,51 @@ def main() -> None:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+            # Kliknięcie lub przeciąganie myszą po minimapie
+            elif event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button != 1:
+                    continue
+                if event.type == pygame.MOUSEMOTION and not pygame.mouse.get_pressed()[0]:
+                    continue
+
+                mouse_x, mouse_y = pygame.mouse.get_pos()
+
+                mm_size = 150
+                margin = 15
+                screen_w, screen_h = screen.get_size()
+                mm_x = screen_w - mm_size - margin
+                mm_y = screen_h - mm_size - margin
+
+                if mm_x <= mouse_x <= mm_x + mm_size and mm_y <= mouse_y <= mm_y + mm_size:
+                    # Pozycja kliknięcia wewnątrz minimapy (0 do 1)
+                    fx = (mouse_x - mm_x) / mm_size
+                    fy = (mouse_y - mm_y) / mm_size
+
+                    map_w = game_state.tile_map.width
+                    map_h = game_state.tile_map.height
+
+                    # Odwrócenie wzoru aoe_minimap_pos:
+                    # nx = (gx - gy + map_h) / (map_w + map_h) -> fx
+                    # ny = (gx + gy) / (map_w + map_h) * 0.5 + 0.15 -> fy
+
+                    norm_y = (fy - 0.15) / 0.5
+                    norm_x = fx
+
+                    sum_wh = map_w + map_h
+                    gx = (norm_x + norm_y - (map_h / sum_wh)) * sum_wh / 2.0
+                    gy = (norm_y - norm_x + (map_h / sum_wh)) * sum_wh / 2.0
+
+                    gx = max(0.0, min(gx, float(map_w)))
+                    gy = max(0.0, min(gy, float(map_h)))
+
+                    # Przeliczenie na piksele świata izometrycznego
+                    tile_w = 64.0
+                    tile_h = 32.0
+                    target_px_x = (gx - gy) * (tile_w / 2)
+                    target_px_y = (gx + gy) * (tile_h / 2)
+
+                    # Wycentrowanie kamery w tym punkcie (z uwzględnieniem granic mapy w camera.center_on)
+                    camera.center_on(target_px_x, target_px_y)
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 mx, my = event.pos
                 if event.button == 1:  # Lewy przycisk myszy - selekcja jednostki
