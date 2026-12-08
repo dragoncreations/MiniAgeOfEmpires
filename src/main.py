@@ -150,14 +150,16 @@ def main() -> None:
         edge_margin = 20  # Liczba pikseli od krawędzi ekranu
         mouse_x, mouse_y = pygame.mouse.get_pos()
 
-        if mouse_x < edge_margin:
-            camera.move(-cam_speed, 0)
-        elif mouse_x > width - edge_margin:
-            camera.move(cam_speed, 0)
-        if mouse_y < edge_margin:
-            camera.move(0, -cam_speed)
-        elif mouse_y > height - edge_margin:
-            camera.move(0, cam_speed)
+        # Ignorujemy pozycję (0, 0) na start, jeśli kursor nie został fizycznie poruszony
+        if not (mouse_x == 0 and mouse_y == 0):
+            if mouse_x < edge_margin:
+                camera.move(-cam_speed, 0)
+            elif mouse_x > width - edge_margin:
+                camera.move(cam_speed, 0)
+            if mouse_y < edge_margin:
+                camera.move(0, -cam_speed)
+            elif mouse_y > height - edge_margin:
+                camera.move(0, cam_speed)
 
         # 2. Aktualizacja stanu gry
         game_state.update(dt)
