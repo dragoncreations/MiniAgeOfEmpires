@@ -18,6 +18,7 @@ class Unit:
         self.unit_type: str = unit_type
         self.state: UnitState = UnitState.IDLE
         self.path: List[Tuple[float, float]] = []  # Lista punktów ścieżki (waypoints)
+        self.is_selected: bool = False  # Flaga zaznaczenia jednostki
 
     def update(self, dt: float) -> None:
         """Aktualizacja ruchu jednostki wzdłuż ścieżki A*."""

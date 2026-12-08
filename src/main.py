@@ -50,30 +50,44 @@ def main() -> None:
             if event.type == pygame.QUIT:
                 running = False
             elif event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:  # Lewy przycisk myszy
+                mx, my = event.pos
+                if event.button == 1:  # Lewy przycisk myszy - selekcja jednostki
+                    # Sprawdzamy, czy kliknięto blisko którejś jednostki na ekranie
+                    selected_any = False
+                    for unit in game_state.units:
+                        iso_ux = (unit.x - unit.y) * (tile_size * 2 / 2)
+                        iso_uy = (unit.x + unit.y) * (tile_size / 2)
+                        ux = int((iso_ux - camera.x) * camera.zoom + tile_size)
+                        uy = int((iso_uy - camera.y) * camera.zoom + tile_size // 2)
+
+                        dist = ((mx - ux) ** 2 + (my - uy) ** 2) ** 0.5
+                        if dist <= 15 * camera.zoom:
+                            unit.is_selected = True
+                            selected_any = True
+                        else:
+                            unit.is_selected = False  # Pojedynczy wybór
+
+                elif event.button == 3:  # Prawy przycisk myszy - ruch zaznaczonych jednostek
                     mx, my = event.pos
                     world_x, world_y = camera.screen_to_iso(mx, my, tile_size * 2, tile_size)
 
                     goal_x = int(round(world_x) - 1)
                     goal_y = int(round(world_y))
-
                     goal_x = max(0, min(49, goal_x))
                     goal_y = max(0, min(49, goal_y))
 
-                    if game_state.units:
-                        unit = game_state.units[0]
-                        start_x = int(round(unit.x))
-                        start_y = int(round(unit.y))
+                    for unit in game_state.units:
+                        if unit.is_selected:
+                            start_x = int(round(unit.x))
+                            start_y = int(round(unit.y))
+                            obstacles = game_state.get_obstacles(excluding_unit=unit)
+                            raw_path = find_path(start_x, start_y, goal_x, goal_y, game_state.tile_map.width, game_state.tile_map.height, obstacles)
 
-                        # Wykluczamy klikniętą jednostkę z jej własnych przeszkód
-                        obstacles = game_state.get_obstacles(excluding_unit=unit)
-                        raw_path = find_path(start_x, start_y, goal_x, goal_y, game_state.tile_map.width, game_state.tile_map.height, obstacles)
-
-                        if raw_path:
-                            unit.path = [(float(px), float(py)) for px, py in raw_path]
-                            unit.target_x = float(goal_x)
-                            unit.target_y = float(goal_y)
-                            unit.state = UnitState.MOVING
+                            if raw_path:
+                                unit.path = [(float(px), float(py)) for px, py in raw_path]
+                                unit.target_x = float(goal_x)
+                                unit.target_y = float(goal_y)
+                                unit.state = UnitState.MOVING
 
         # Sterowanie kamerą (WSAD lub strzałki)
         keys = pygame.key.get_pressed()

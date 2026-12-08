@@ -80,4 +80,9 @@ class Renderer:
 
             u_color = (255, 255, 0) if unit.unit_type == "worker" else (255, 100, 100)
             pygame.draw.circle(self.screen, u_color, (ux, uy), radius)
-            pygame.draw.circle(self.screen, (255, 255, 255), (ux, uy), radius, 1)
+
+            # Jeśli jednostka jest zaznaczona, rysujemy zieloną obwódkę
+            if unit.is_selected:
+                pygame.draw.circle(self.screen, (0, 255, 0), (ux, uy), radius + 3, 2)
+            else:
+                pygame.draw.circle(self.screen, (255, 255, 255), (ux, uy), radius, 1)
