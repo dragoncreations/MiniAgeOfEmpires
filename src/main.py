@@ -14,21 +14,19 @@ def main() -> None:
     clock = pygame.time.Clock()
 
     tile_size = 32
-    camera = Camera(width, height, tile_size)
+    camera = Camera(width, height, tile_size, map_width=50, map_height=50)
 
     # Inicjalizacja stanu gry i mapy 50x50
     game_state = GameState(50, 50, tile_size)
 
-    # --- Centrowanie kamery na bazie (2, 2) ---
+     # --- Centrowanie kamery na bazie (2, 2) ---
     base_building = game_state.buildings[0]
     tile_w = tile_size * 2
     tile_h = tile_size
-    iso_bx = (base_building.x - base_building.y) * (tile_w / 2)
-    iso_by = (base_building.x + base_building.y) * (tile_h / 2)
+    iso_bx = (base_building.x - base_building.y) * (tile_w / 2) + tile_w / 2
+    iso_by = (base_building.x + base_building.y) * (tile_h / 2) + tile_h / 2
 
-    # Ustawienie kamery, aby środek ekranu przypadał na bazę
-    camera.x = iso_bx - width // (2 * camera.zoom) + tile_w // 2
-    camera.y = iso_by - height // (2 * camera.zoom) + tile_h // 2
+    camera.center_on(iso_bx, iso_by)
     # ------------------------------------------
 
     # Dodanie początkowych złóż na mapie
@@ -89,9 +87,11 @@ def main() -> None:
                                 unit.target_y = float(goal_y)
                                 unit.state = UnitState.MOVING
 
-        # Sterowanie kamerą (WSAD lub strzałki)
+        # Sterowanie kamerą (WSAD, strzałki lub krawędzie ekranu myszą)
         keys = pygame.key.get_pressed()
-        cam_speed = 300.0 * dt
+        cam_speed = 400.0 * dt
+
+        # Sterowanie klawiaturą
         if keys[pygame.K_LEFT] or keys[pygame.K_a]:
             camera.move(-cam_speed, 0)
         if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
@@ -99,6 +99,19 @@ def main() -> None:
         if keys[pygame.K_UP] or keys[pygame.K_w]:
             camera.move(0, -cam_speed)
         if keys[pygame.K_DOWN] or keys[pygame.K_s]:
+            camera.move(0, cam_speed)
+
+        # Sterowanie krawędziami ekranu myszą (Edge Scrolling)
+        edge_margin = 20  # Liczba pikseli od krawędzi ekranu
+        mouse_x, mouse_y = pygame.mouse.get_pos()
+
+        if mouse_x < edge_margin:
+            camera.move(-cam_speed, 0)
+        elif mouse_x > width - edge_margin:
+            camera.move(cam_speed, 0)
+        if mouse_y < edge_margin:
+            camera.move(0, -cam_speed)
+        elif mouse_y > height - edge_margin:
             camera.move(0, cam_speed)
 
         # 2. Aktualizacja stanu gry
