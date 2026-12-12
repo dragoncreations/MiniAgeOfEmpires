@@ -20,14 +20,19 @@ class GameState:
             Building(2, 2, "base")
         ]
 
-    def get_obstacles(self, excluding_unit: Optional[Unit] = None) -> Set[Tuple[int, int]]:
+    def get_obstacles(
+        self,
+        excluding_unit: Optional[Unit] = None,
+        excluding_units: Optional[List[Unit]] = None
+    ) -> Set[Tuple[int, int]]:
         """Zwraca przeszkody: woda, budynki oraz pozycje INNYCH jednostek."""
         obstacles: Set[Tuple[int, int]] = set()
 
-        # 1. Woda
+        # 1. Woda i złoża zasobów (typ 1 = woda, typ 2 = złoto)
         for x in range(self.tile_map.width):
             for y in range(self.tile_map.height):
-                if self.tile_map.tiles[x][y] == 1:
+                t_type = self.tile_map.tiles[x][y]
+                if t_type in (1, 2):  # Woda i Złoto
                     obstacles.add((x, y))
 
         # 2. Budynki (2x2)
@@ -36,9 +41,15 @@ class GameState:
                 for by in range(b.y, b.y + 2):
                     obstacles.add((bx, by))
 
-        # 3. Pozostałe jednostki jako przeszkody na siatce
+        # 3. Wykluczone jednostki
+        excluded_set: Set[Unit] = set()
+        if excluding_unit:
+            excluded_set.add(excluding_unit)
+        if excluding_units:
+            excluded_set.update(excluding_units)
+
         for unit in self.units:
-            if unit is not excluding_unit:
+            if unit not in excluded_set:
                 obstacles.add((int(round(unit.x)), int(round(unit.y))))
 
         return obstacles

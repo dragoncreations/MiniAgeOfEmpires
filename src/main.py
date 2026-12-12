@@ -39,6 +39,13 @@ def main() -> None:
 
     renderer = Renderer(screen, tile_size)
 
+    # Zmienne dla ramki zaznaczenia (Box Selection)
+    is_dragging = False
+    drag_start_x = 0
+    drag_start_y = 0
+    current_mouse_x = 0
+    current_mouse_y = 0
+
     running = True
     while running:
         dt = clock.tick(60) / 1000.0  # Delta time w sekundach
@@ -47,90 +54,151 @@ def main() -> None:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
-            # Kliknięcie lub przeciąganie myszą po minimapie
-            elif event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
-                if event.type == pygame.MOUSEBUTTONDOWN and event.button != 1:
-                    continue
-                if event.type == pygame.MOUSEMOTION and not pygame.mouse.get_pressed()[0]:
-                    continue
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                mx, my = event.pos
 
-                mouse_x, mouse_y = pygame.mouse.get_pos()
-
+                # Sprawdzenie czy kliknięto w minimapę
                 mm_size = 150
                 margin = 15
                 screen_w, screen_h = screen.get_size()
                 mm_x = screen_w - mm_size - margin
                 mm_y = screen_h - mm_size - margin
 
-                if mm_x <= mouse_x <= mm_x + mm_size and mm_y <= mouse_y <= mm_y + mm_size:
-                    # Pozycja kliknięcia wewnątrz minimapy (0 do 1)
-                    fx = (mouse_x - mm_x) / mm_size
-                    fy = (mouse_y - mm_y) / mm_size
-
-                    map_w = game_state.tile_map.width
-                    map_h = game_state.tile_map.height
-
-                    # Odwrócenie wzoru aoe_minimap_pos:
-                    # nx = (gx - gy + map_h) / (map_w + map_h) -> fx
-                    # ny = (gx + gy) / (map_w + map_h) * 0.5 + 0.15 -> fy
-
+                if mm_x <= mx <= mm_x + mm_size and mm_y <= my <= mm_y + mm_size and event.button == 1:
+                    # Nawigacja po minimapie
+                    fx = (mx - mm_x) / mm_size
+                    fy = (my - mm_y) / mm_size
+                    map_w, map_h = game_state.tile_map.width, game_state.tile_map.height
                     norm_y = (fy - 0.15) / 0.5
                     norm_x = fx
-
                     sum_wh = map_w + map_h
                     gx = (norm_x + norm_y - (map_h / sum_wh)) * sum_wh / 2.0
                     gy = (norm_y - norm_x + (map_h / sum_wh)) * sum_wh / 2.0
-
-                    gx = max(0.0, min(gx, float(map_w)))
-                    gy = max(0.0, min(gy, float(map_h)))
-
-                    # Przeliczenie na piksele świata izometrycznego
-                    tile_w = 64.0
-                    tile_h = 32.0
-                    target_px_x = (gx - gy) * (tile_w / 2)
-                    target_px_y = (gx + gy) * (tile_h / 2)
-
-                    # Wycentrowanie kamery w tym punkcie (z uwzględnieniem granic mapy w camera.center_on)
+                    gx, gy = max(0.0, min(gx, float(map_w))), max(0.0, min(gy, float(map_h)))
+                    target_px_x = (gx - gy) * (tile_size)
+                    target_px_y = (gx + gy) * (tile_size / 2)
                     camera.center_on(target_px_x, target_px_y)
-            elif event.type == pygame.MOUSEBUTTONDOWN:
+                else:
+                    # Kliknięcie w pole gry
+                    if event.button == 1:  # Lewy Przycisk Myszy - Start ramki zaznaczenia
+                        is_dragging = True
+                        drag_start_x, drag_start_y = mx, my
+                        current_mouse_x, current_mouse_y = mx, my
+
+                        keys_pressed = pygame.key.get_pressed()
+                        has_modifier = keys_pressed[pygame.K_LSHIFT] or keys_pressed[pygame.K_RSHIFT] or keys_pressed[pygame.K_LCTRL] or keys_pressed[pygame.K_RCTRL]
+                        if not has_modifier:
+                            for unit in game_state.units:
+                                unit.is_selected = False
+
+                    elif event.button == 3:  # Prawy Przycisk Myszy - Rozkaz ruchu grupy
+                        world_x, world_y = camera.screen_to_iso(mx, my, tile_size * 2, tile_size)
+                        base_goal_x = int(round(world_x) - 1)
+                        base_goal_y = int(round(world_y))
+
+                        selected_units = [u for u in game_state.units if u.is_selected]
+                        if selected_units:
+                            # 1. Wykluczamy WSZYSTKIE zaznaczone jednostki z przeszkód startowych!
+                            obstacles = game_state.get_obstacles(excluding_units=selected_units)
+
+                            # Wektory formacji (unikalne kafelki wokół punktu docelowego)
+                            offsets = [(0, 0), (1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
+                            assigned_goals: set[tuple[int, int]] = set()
+
+                            for idx, unit in enumerate(selected_units):
+                                start_x = int(round(unit.x))
+                                start_y = int(round(unit.y))
+
+                                # Szukamy wolnego i nieprzypisanego jeszcze kafelka dla tej jednostki
+                                goal_x, goal_y = base_goal_x, base_goal_y
+                                for ox, oy in offsets:
+                                    gx = max(0, min(49, base_goal_x + ox))
+                                    gy = max(0, min(49, base_goal_y + oy))
+                                    if (gx, gy) not in obstacles and (gx, gy) not in assigned_goals:
+                                        goal_x, goal_y = gx, gy
+                                        break
+
+                                assigned_goals.add((goal_x, goal_y))
+
+                                raw_path = find_path(start_x, start_y, goal_x, goal_y, game_state.tile_map.width, game_state.tile_map.height, obstacles)
+
+                                if raw_path:
+                                    unit.path = [(float(px), float(py)) for px, py in raw_path]
+                                    unit.target_x = float(goal_x)
+                                    unit.target_y = float(goal_y)
+                                    unit.state = UnitState.MOVING
+
+            elif event.type == pygame.MOUSEMOTION:
                 mx, my = event.pos
-                if event.button == 1:  # Lewy przycisk myszy - selekcja jednostki
-                    # Sprawdzamy, czy kliknięto blisko którejś jednostki na ekranie
-                    selected_any = False
-                    for unit in game_state.units:
-                        iso_ux = (unit.x - unit.y) * (tile_size * 2 / 2)
-                        iso_uy = (unit.x + unit.y) * (tile_size / 2)
-                        ux = int((iso_ux - camera.x) * camera.zoom + tile_size)
-                        uy = int((iso_uy - camera.y) * camera.zoom + tile_size // 2)
+                mm_size = 150
+                margin = 15
+                screen_w, screen_h = screen.get_size()
+                mm_x = screen_w - mm_size - margin
+                mm_y = screen_h - mm_size - margin
 
-                        dist = ((mx - ux) ** 2 + (my - uy) ** 2) ** 0.5
-                        if dist <= 15 * camera.zoom:
-                            unit.is_selected = True
-                            selected_any = True
-                        else:
-                            unit.is_selected = False  # Pojedynczy wybór
+                # Przeciąganie po minimapie
+                if pygame.mouse.get_pressed()[0] and mm_x <= mx <= mm_x + mm_size and mm_y <= my <= mm_y + mm_size:
+                    fx = (mx - mm_x) / mm_size
+                    fy = (my - mm_y) / mm_size
+                    map_w, map_h = game_state.tile_map.width, game_state.tile_map.height
+                    norm_y = (fy - 0.15) / 0.5
+                    norm_x = fx
+                    sum_wh = map_w + map_h
+                    gx = (norm_x + norm_y - (map_h / sum_wh)) * sum_wh / 2.0
+                    gy = (norm_y - norm_x + (map_h / sum_wh)) * sum_wh / 2.0
+                    gx, gy = max(0.0, min(gx, float(map_w))), max(0.0, min(gy, float(map_h)))
+                    target_px_x = (gx - gy) * (tile_size)
+                    target_px_y = (gx + gy) * (tile_size / 2)
+                    camera.center_on(target_px_x, target_px_y)
+                elif is_dragging:
+                    current_mouse_x, current_mouse_y = mx, my
 
-                elif event.button == 3:  # Prawy przycisk myszy - ruch zaznaczonych jednostek
-                    mx, my = event.pos
-                    world_x, world_y = camera.screen_to_iso(mx, my, tile_size * 2, tile_size)
+            elif event.type == pygame.MOUSEBUTTONUP:
+                if event.button == 1 and is_dragging:
+                    is_dragging = False
+                    end_x, end_y = event.pos
 
-                    goal_x = int(round(world_x) - 1)
-                    goal_y = int(round(world_y))
-                    goal_x = max(0, min(49, goal_x))
-                    goal_y = max(0, min(49, goal_y))
+                    rect_x = min(drag_start_x, end_x)
+                    rect_y = min(drag_start_y, end_y)
+                    rect_w = abs(end_x - drag_start_x)
+                    rect_h = abs(end_y - drag_start_y)
 
-                    for unit in game_state.units:
-                        if unit.is_selected:
-                            start_x = int(round(unit.x))
-                            start_y = int(round(unit.y))
-                            obstacles = game_state.get_obstacles(excluding_unit=unit)
-                            raw_path = find_path(start_x, start_y, goal_x, goal_y, game_state.tile_map.width, game_state.tile_map.height, obstacles)
+                    keys_pressed = pygame.key.get_pressed()
+                    has_modifier = keys_pressed[pygame.K_LSHIFT] or keys_pressed[pygame.K_RSHIFT] or keys_pressed[pygame.K_LCTRL] or keys_pressed[pygame.K_RCTRL]
 
-                            if raw_path:
-                                unit.path = [(float(px), float(py)) for px, py in raw_path]
-                                unit.target_x = float(goal_x)
-                                unit.target_y = float(goal_y)
-                                unit.state = UnitState.MOVING
+                    if rect_w < 5 and rect_h < 5:  # Pojedyncze kliknięcie
+                        clicked_unit = None
+                        for unit in game_state.units:
+                            iso_ux = (unit.x - unit.y) * (tile_size * 2 / 2)
+                            iso_uy = (unit.x + unit.y) * (tile_size / 2)
+                            ux = int((iso_ux - camera.x) * camera.zoom + tile_size)
+                            uy = int((iso_uy - camera.y) * camera.zoom + tile_size // 2)
+                            if ((end_x - ux) ** 2 + (end_y - uy) ** 2) ** 0.5 <= 15 * camera.zoom:
+                                clicked_unit = unit
+                                break
+
+                        if clicked_unit:
+                            if has_modifier:
+                                # Ctrl / Shift przełącza selekcję
+                                clicked_unit.is_selected = not clicked_unit.is_selected
+                            else:
+                                for u in game_state.units:
+                                    u.is_selected = False
+                                clicked_unit.is_selected = True
+                        elif not has_modifier:
+                            for u in game_state.units:
+                                u.is_selected = False
+
+                    else:  # Zaznaczanie prostokątem wielu jednostek
+                        selection_rect = pygame.Rect(rect_x, rect_y, rect_w, rect_h)
+                        for unit in game_state.units:
+                            iso_ux = (unit.x - unit.y) * (tile_size * 2 / 2)
+                            iso_uy = (unit.x + unit.y) * (tile_size / 2)
+                            ux = int((iso_ux - camera.x) * camera.zoom + tile_size)
+                            uy = int((iso_uy - camera.y) * camera.zoom + tile_size // 2)
+
+                            if selection_rect.collidepoint(ux, uy):
+                                unit.is_selected = True
 
         # Sterowanie kamerą (WSAD, strzałki lub krawędzie ekranu myszą)
         keys = pygame.key.get_pressed()
@@ -165,7 +233,15 @@ def main() -> None:
         game_state.update(dt)
 
         # 3. Renderowanie grafiki
-        renderer.render(camera, game_state.tile_map, game_state)
+        sel_rect = None
+        if is_dragging:
+            rx = min(drag_start_x, current_mouse_x)
+            ry = min(drag_start_y, current_mouse_y)
+            rw = abs(current_mouse_x - drag_start_x)
+            rh = abs(current_mouse_y - drag_start_y)
+            sel_rect = pygame.Rect(rx, ry, rw, rh)
+
+        renderer.render(camera, game_state.tile_map, game_state, selection_rect=sel_rect)
         pygame.display.flip()
 
     pygame.quit()

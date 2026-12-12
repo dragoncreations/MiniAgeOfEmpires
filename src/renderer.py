@@ -18,8 +18,8 @@ class Renderer:
             2: (218, 165, 32),   # Złoto (Goldenrod)
         }
 
-    def render(self, camera: Camera, tile_map: TileMap, game_state: GameState) -> None:
-        """Główna metoda renderująca świat gry oraz minimapę."""
+    def render(self, camera: Camera, tile_map: TileMap, game_state: GameState, selection_rect: pygame.Rect | None = None) -> None:
+        """Główna metoda renderująca świat gry, minimapę oraz ramkę zaznaczenia."""
         self.screen.fill((20, 20, 30))
 
         tile_w = self.tile_size * 2
@@ -114,6 +114,8 @@ class Renderer:
                 if t_type == 1:
                     # Woda - odcień niebieskiego
                     color = (40, 90, 180)
+                elif t_type == 2:
+                    color = (218, 165, 32)   # Złoto
                 else:
                     # Trawa / Ląd - klasyczny zielony odcień z AoE
                     color = (50, 110, 45)
@@ -154,5 +156,12 @@ class Renderer:
 
         self.screen.blit(mm_surface, (mm_x, mm_y))
         pygame.draw.rect(self.screen, (100, 100, 120), (mm_x, mm_y, mm_size, mm_size), 2)
-        # ----------------------------------------------------
+
+        # Rysowanie ramki zaznaczenia myszą (Box Selection)
+        if selection_rect and selection_rect.width > 2 and selection_rect.height > 2:
+            selection_surface = pygame.Surface((selection_rect.width, selection_rect.height), pygame.SRCALPHA)
+            selection_surface.fill((50, 200, 50, 40))  # Półprzezroczysta zieleń
+            self.screen.blit(selection_surface, selection_rect.topleft)
+            pygame.draw.rect(self.screen, (100, 255, 100), selection_rect, 1)  # Zielona obramówka
+
         pygame.display.flip()
