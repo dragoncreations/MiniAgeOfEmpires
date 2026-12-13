@@ -1,4 +1,7 @@
-from typing import Tuple
+from typing import Tuple, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from src.entities import Building
 
 class Camera:
     """Klasa obsługująca kamerę 2D i transformacje widoku w izometrii."""
@@ -36,6 +39,14 @@ class Camera:
         self.x = world_x - self.screen_width / (2 * self.zoom)
         self.y = world_y - self.screen_height / (2 * self.zoom)
         self.move(0.0, 0.0)  # Wymusza zastosowanie granic min/max
+
+    def center_on_building(self, building: 'Building') -> None:
+        """Centruje widok kamery bezpośrednio na wybranym budynku."""
+        tile_w = self.tile_size * 2
+        tile_h = self.tile_size
+        iso_bx = (building.x - building.y) * (tile_w / 2) + tile_w / 2
+        iso_by = (building.x + building.y) * (tile_h / 2) + tile_h / 2
+        self.center_on(iso_bx, iso_by)
 
     def get_visible_tile_bounds(self, map_width: int, map_height: int) -> tuple[int, int, int, int]:
         """Zwraca zakres widocznych kafelków (culling) dla optymalizacji renderowania."""

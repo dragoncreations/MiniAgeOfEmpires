@@ -5,6 +5,17 @@ Zawiera parametry okna, siatki świata, prędkości kamery oraz paletę kolorów
 
 from typing import Dict, Tuple
 
+# Ustawienia ekranu i wyświetlania
+SCREEN_WIDTH: int = 1024
+SCREEN_HEIGHT: int = 768
+WINDOW_TITLE: str = "Mini Age of Empires - Izometria"
+TARGET_FPS: int = 60
+
+# Parametry świata gry
+TILE_SIZE: int = 32
+MAP_WIDTH: int = 50
+MAP_HEIGHT: int = 50
+
 # Ustawienia Okna i Gry
 SCREEN_WIDTH: int = 1280
 SCREEN_HEIGHT: int = 720
