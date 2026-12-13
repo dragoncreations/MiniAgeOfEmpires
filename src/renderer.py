@@ -1,13 +1,11 @@
 import pygame
-from src.game_camera import Camera
+
 from src.entities import TileMap
+from src.enums import TileType
+from src.game_camera import Camera
 from src.game_state import GameState
-from src.enums import TileType, UnitType
-from src.theme import (
-    TILE_COLORS, UNIT_COLORS, BUILDING_COLORS, UI_COLORS,
-    SELECTION_BOX_FILL, MINIMAP_SIZE, MINIMAP_MARGIN,
-    UNIT_BASE_RADIUS, UNIT_MIN_RADIUS
-)
+from src.theme import BUILDING_COLORS, MINIMAP_MARGIN, MINIMAP_SIZE, SELECTION_BOX_FILL, TILE_COLORS, UI_COLORS, UNIT_BASE_RADIUS, UNIT_COLORS, UNIT_MIN_RADIUS
+
 
 class Renderer:
     """Odpowiedzialny wyłącznie za renderowanie graficzne świata i interfejsu."""
@@ -44,12 +42,7 @@ class Renderer:
                 sx = int((iso_x - camera.x) * camera.zoom)
                 sy = int((iso_y - camera.y) * camera.zoom)
 
-                points = [
-                    (sx + tile_w // 2, sy),
-                    (sx + tile_w, sy + tile_h // 2),
-                    (sx + tile_w // 2, sy + tile_h),
-                    (sx, sy + tile_h // 2)
-                ]
+                points = [(sx + tile_w // 2, sy), (sx + tile_w, sy + tile_h // 2), (sx + tile_w // 2, sy + tile_h), (sx, sy + tile_h // 2)]
                 pygame.draw.polygon(self.screen, color, points)
                 pygame.draw.polygon(self.screen, UI_COLORS["grid_outline"], points, 1)
 
@@ -62,12 +55,7 @@ class Renderer:
             sx = int((iso_bx - camera.x) * camera.zoom) - tile_w // 2
             sy = int((iso_by - camera.y) * camera.zoom)
 
-            points = [
-                (sx + tile_w, sy),
-                (sx + tile_w * 2, sy + tile_h),
-                (sx + tile_w, sy + tile_h * 2),
-                (sx, sy + tile_h)
-            ]
+            points = [(sx + tile_w, sy), (sx + tile_w * 2, sy + tile_h), (sx + tile_w, sy + tile_h * 2), (sx, sy + tile_h)]
             color = BUILDING_COLORS.get(b.building_type, UI_COLORS["fallback_tile"])
             pygame.draw.polygon(self.screen, color, points)
             pygame.draw.polygon(self.screen, UI_COLORS["building_border"], points, 2)

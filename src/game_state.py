@@ -1,34 +1,25 @@
-from typing import List, Tuple, Set, Optional
-from src.entities import Unit, Building, TileMap
-from src.enums import TileType, UnitType, BuildingType
+from src.entities import Unit
+from src.enums import TileType
+from src.tilemap_loader import load_game_data
+
 
 class GameState:
     """Zarządza pełnym stanem logiki gry (jednostki, budynki, zasoby, mapa)."""
 
-    def __init__(self, map_width: int, map_height: int, tile_size: int) -> None:
+    def __init__(self, map_file: str, tile_size: int) -> None:
+        data = load_game_data(map_file, tile_size)
+        self.tile_map = data["tile_map"]
+        self.buildings = data["buildings"]
+        self.units = data["units"]
+
         self.gold: int = 200
         self.wood: int = 150
         self.food: int = 100
         self.housing_capacity: int = 10
 
-        self.tile_map: TileMap = TileMap(map_width, map_height, tile_size)
-
-        # Początkowe obiekty w świecie
-        self.units: List[Unit] = [
-            Unit(4.0, 2.0, UnitType.WORKER.value),
-            Unit(4.0, 3.0, UnitType.WORKER.value)
-        ]
-        self.buildings: List[Building] = [
-            Building(2, 2, BuildingType.TOWN_CENTER.value, width=2, height=2)
-        ]
-
-    def get_obstacles(
-        self,
-        excluding_unit: Optional[Unit] = None,
-        excluding_units: Optional[List[Unit]] = None
-    ) -> Set[Tuple[int, int]]:
+    def get_obstacles(self, excluding_unit: Unit | None = None, excluding_units: list[Unit] | None = None) -> set[tuple[int, int]]:
         """Zwraca zbiór zablokowanych pól: woda, złoto, budynki oraz inne jednostki."""
-        obstacles: Set[Tuple[int, int]] = set()
+        obstacles: set[tuple[int, int]] = set()
 
         # 1. Kafelki nieprzejezdne (Woda, Złoto)
         for x in range(self.tile_map.width):
@@ -44,7 +35,7 @@ class GameState:
                     obstacles.add((bx, by))
 
         # 3. Wykluczone jednostki z kolizji
-        excluded_set: Set[Unit] = set()
+        excluded_set: set[Unit] = set()
         if excluding_unit:
             excluded_set.add(excluding_unit)
         if excluding_units:
@@ -52,7 +43,7 @@ class GameState:
 
         for unit in self.units:
             if unit not in excluded_set:
-                obstacles.add((int(round(unit.x)), int(round(unit.y))))
+                obstacles.add((round(unit.x), round(unit.y)))
 
         return obstacles
 

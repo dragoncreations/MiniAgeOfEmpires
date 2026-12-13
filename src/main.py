@@ -1,14 +1,14 @@
 ﻿import sys
+
 import pygame
-from src.config import (
-    SCREEN_WIDTH, SCREEN_HEIGHT, WINDOW_TITLE, TARGET_FPS,
-    TILE_SIZE, MAP_WIDTH, MAP_HEIGHT
-)
+
+from src.config import MAP_HEIGHT, MAP_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, TARGET_FPS, TILE_SIZE, WINDOW_TITLE
+from src.enums import TileType
 from src.game_camera import Camera
 from src.game_state import GameState
-from src.renderer import Renderer
 from src.input_handler import InputHandler
-from src.enums import TileType
+from src.renderer import Renderer
+
 
 def setup_demo_map(game_state: GameState) -> None:
     """Inicjalizacja demo złoża złota i rzeki na mapie."""
@@ -17,6 +17,7 @@ def setup_demo_map(game_state: GameState) -> None:
     for y in range(0, 10):
         game_state.tile_map.set_tile(7, y, TileType.WATER.value)
 
+
 def main() -> None:
     pygame.init()
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
@@ -24,13 +25,13 @@ def main() -> None:
     clock = pygame.time.Clock()
 
     camera = Camera(SCREEN_WIDTH, SCREEN_HEIGHT, TILE_SIZE, map_width=MAP_WIDTH, map_height=MAP_HEIGHT)
-    game_state = GameState(MAP_WIDTH, MAP_HEIGHT, TILE_SIZE)
+
+    # Inicjalizacja stanu gry z pliku mapy
+    game_state = GameState("assets/map.json", TILE_SIZE)
 
     # Centrowanie kamery na pierwszej bazie
     if game_state.buildings:
         camera.center_on_building(game_state.buildings[0])
-
-    setup_demo_map(game_state)
 
     renderer = Renderer(screen, TILE_SIZE)
     input_handler = InputHandler(TILE_SIZE)
@@ -52,6 +53,7 @@ def main() -> None:
 
     pygame.quit()
     sys.exit()
+
 
 if __name__ == "__main__":
     main()

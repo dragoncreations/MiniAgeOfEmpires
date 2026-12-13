@@ -1,30 +1,29 @@
-from typing import Dict, Tuple
-from src.enums import TileType, UnitType, BuildingType
+from src.enums import BuildingType, TileType, UnitType
 
 # Paleta kolorów terenu (docelowo zastępowana przez tekstury kafelków)
-TILE_COLORS: Dict[int, Tuple[int, int, int]] = {
-    TileType.GRASS.value: (34, 139, 34),     # Forest Green
-    TileType.WATER.value: (30, 144, 255),    # Dodger Blue
-    TileType.GOLD.value: (218, 165, 32),     # Goldenrod
-    TileType.WOOD.value: (10, 100, 10),      # Dark Green
-    TileType.STONE.value: (128, 128, 128),   # Gray
+TILE_COLORS: dict[int, tuple[int, int, int]] = {
+    TileType.GRASS.value: (34, 139, 34),  # Forest Green
+    TileType.WATER.value: (30, 144, 255),  # Dodger Blue
+    TileType.GOLD.value: (218, 165, 32),  # Goldenrod
+    TileType.WOOD.value: (10, 100, 10),  # Dark Green
+    TileType.STONE.value: (128, 128, 128),  # Gray
 }
 
 # Kolory jednostek (docelowo sprajty postaci)
-UNIT_COLORS: Dict[str, Tuple[int, int, int]] = {
-    UnitType.WORKER.value: (255, 255, 0),    # Żółty robotnik
+UNIT_COLORS: dict[str, tuple[int, int, int]] = {
+    UnitType.WORKER.value: (255, 255, 0),  # Żółty robotnik
     UnitType.SOLDIER.value: (255, 100, 100),  # Czerwony żołnierz
 }
 
 # Kolory budynków (docelowo sprajty budynków)
-BUILDING_COLORS: Dict[str, Tuple[int, int, int]] = {
+BUILDING_COLORS: dict[str, tuple[int, int, int]] = {
     BuildingType.TOWN_CENTER.value: (139, 69, 19),  # Brązowa baza
-    BuildingType.BARRACKS.value: (100, 100, 100),    # Koszary
-    BuildingType.HOUSE.value: (160, 82, 45),        # Dom
+    BuildingType.BARRACKS.value: (100, 100, 100),  # Koszary
+    BuildingType.HOUSE.value: (160, 82, 45),  # Dom
 }
 
 # Kolory elementów interfejsu i nakładek graficznych
-UI_COLORS: Dict[str, Tuple[int, int, int]] = {
+UI_COLORS: dict[str, tuple[int, int, int]] = {
     "background": (20, 20, 30),
     "grid_outline": (60, 60, 60),
     "building_border": (200, 150, 50),
@@ -42,7 +41,7 @@ UI_COLORS: Dict[str, Tuple[int, int, int]] = {
 }
 
 # Wypełnienie ramki zaznaczenia z kanałem Alpha (RGBA)
-SELECTION_BOX_FILL: Tuple[int, int, int, int] = (50, 200, 50, 40)
+SELECTION_BOX_FILL: tuple[int, int, int, int] = (50, 200, 50, 40)
 
 # Stałe wymiarowe dla interfejsu i elementów świata
 MINIMAP_SIZE: int = 150

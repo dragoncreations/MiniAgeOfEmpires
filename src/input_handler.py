@@ -1,9 +1,10 @@
 import pygame
-from typing import Optional
+
+from src.enums import UnitState
 from src.game_camera import Camera
 from src.game_state import GameState
 from src.pathfinding import find_path
-from src.enums import UnitState
+
 
 class InputHandler:
     """Odpowiedzialny wyłącznie za przetwarzanie wejścia od gracza (mysz, klawiatura, minimapa)."""
@@ -60,7 +61,7 @@ class InputHandler:
             elif mouse_y > height - edge_margin:
                 camera.move(0, cam_speed)
 
-    def get_selection_rect(self) -> Optional[pygame.Rect]:
+    def get_selection_rect(self) -> pygame.Rect | None:
         """Zwraca aktualny prostokąt zaznaczania myszą (jeśli gracz przeciąga mysz)."""
         if self.is_dragging:
             rx = min(self.drag_start_x, self.current_mouse_x)
@@ -166,7 +167,7 @@ class InputHandler:
     def _issue_move_order(self, mx: int, my: int, camera: Camera, game_state: GameState) -> None:
         """Kieruje zaznaczone jednostki do celu z formacją i omijaniem przeszkód."""
         world_x, world_y = camera.screen_to_iso(mx, my, self.tile_size * 2, self.tile_size)
-        base_goal_x, base_goal_y = int(round(world_x) - 1), int(round(world_y))
+        base_goal_x, base_goal_y = int(round(world_x) - 1), round(world_y)
 
         selected_units = [u for u in game_state.units if u.is_selected]
         if not selected_units:
@@ -177,7 +178,7 @@ class InputHandler:
         assigned: set[tuple[int, int]] = set()
 
         for idx, unit in enumerate(selected_units):
-            start_x, start_y = int(round(unit.x)), int(round(unit.y))
+            start_x, start_y = round(unit.x), round(unit.y)
             goal_x, goal_y = base_goal_x, base_goal_y
 
             for ox, oy in offsets:

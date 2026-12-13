@@ -1,15 +1,9 @@
 import heapq
-from typing import List, Tuple, Set, Dict
 
-# Orthogonal movement directions (Up, Down, Left, Right)
-CARDINAL_DIRECTIONS: List[Tuple[int, int]] = [(0, 1), (0, -1), (1, 0), (-1, 0)]
+CARDINAL_DIRECTIONS: list[tuple[int, int]] = [(0, 1), (0, -1), (1, 0), (-1, 0)]
 
-def find_path(
-    start_x: int, start_y: int,
-    goal_x: int, goal_y: int,
-    width: int, height: int,
-    obstacles: Set[Tuple[int, int]]
-) -> List[Tuple[int, int]]:
+
+def find_path(start_x: int, start_y: int, goal_x: int, goal_y: int, width: int, height: int, obstacles: set[tuple[int, int]]) -> list[tuple[int, int]]:
     """Algorytm A* wyznaczający najkrótszą ścieżkę omijającą przeszkody."""
     start = (start_x, start_y)
     goal = (goal_x, goal_y)
@@ -17,20 +11,21 @@ def find_path(
     if goal in obstacles or not (0 <= goal_x < width and 0 <= goal_y < height):
         return []
 
-    open_set: List[Tuple[float, int, int]] = []
+    # Kolejka priorytetowa: (f_score, x, y)
+    open_set: list[tuple[float, int, int]] = []
     heapq.heappush(open_set, (0.0, start_x, start_y))
 
-    came_from: Dict[Tuple[int, int], Tuple[int, int]] = {}
-    g_score: Dict[Tuple[int, int], float] = {start: 0.0}
-    f_score: Dict[Tuple[int, int], float] = {start: abs(goal_x - start_x) + abs(goal_y - start_y)}
-    open_hash: Set[Tuple[int, int]] = {start}
+    came_from: dict[tuple[int, int], tuple[int, int]] = {}
+    g_score: dict[tuple[int, int], float] = {start: 0.0}
+    f_score: dict[tuple[int, int], float] = {start: float(abs(goal_x - start_x) + abs(goal_y - start_y))}
+    open_hash: set[tuple[int, int]] = {start}
 
     while open_set:
         _, current_x, current_y = heapq.heappop(open_set)
         current = (current_x, current_y)
 
         if current == goal:
-            path: List[Tuple[int, int]] = []
+            path: list[tuple[int, int]] = []
             while current in came_from:
                 path.append(current)
                 current = came_from[current]
@@ -48,7 +43,7 @@ def find_path(
 
             tentative_g = g_score[current] + 1.0
 
-            if tentative_g < g_score.get(neighbor, float('inf')):
+            if tentative_g < g_score.get(neighbor, float("inf")):
                 came_from[neighbor] = current
                 g_score[neighbor] = tentative_g
                 h = float(abs(goal_x - nx) + abs(goal_y - ny))

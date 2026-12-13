@@ -1,11 +1,12 @@
-from enum import Enum, auto
+from enum import Enum
+
 
 class TileType(Enum):
     GRASS = 0
     WATER = 1
     GOLD = 2
-    WOOD = 3     # Gotowe pod las/drewno
-    STONE = 4    # Gotowe pod kamień
+    WOOD = 3  # Gotowe pod las/drewno
+    STONE = 4  # Gotowe pod kamień
 
 
 class BuildingType(Enum):
