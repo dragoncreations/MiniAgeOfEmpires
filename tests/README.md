@@ -1,40 +1,26 @@
 # Dokumentacja Testów - Mini Age of Empires
 
-Projekt posiada zestaw testów jednostkowych i integracyjnych uruchamianych za pomocą `pytest`. Testy sprawdzają poprawność logiki gry, transformacje izometryczne oraz system poruszania się jednostek.
+Projekt posiada zestaw testów jednostkowych i integracyjnych uruchamianych za pomocą `pytest`. Testy sprawdzają poprawność logiki gry, transformacje izometryczne, system poruszania się jednostek oraz poprawność renderowania.
 
 ## Uruchamianie testów
-Aby uruchomić wszystkie testy, użyj poniższej komendy w głównym katalogu projektu:
+Aby uruchomić pełny zestaw testów, użyj komendy:
 ```bash
-python -m pytest tests/test_game.py
+python -m pytest tests/
 ```
 
 ## Opis scenariuszy testowych
 
-### 1. `test_entities_creation`
-Weryfikuje poprawność inicjalizacji obiektów świata:
-- **Unit**: Sprawdza, czy jednostka otrzymuje poprawny typ i domyślne punkty zdrowia.
-- **Building**: Sprawdza poprawność przypisania rozmiaru (width/height) dla budynków.
-- **TileMap**: Weryfikuje możliwość poprawnego ustawiania typów kafelków na siatce.
+### 1. Testy jednostkowe (`test_game.py`)
+Weryfikują fundamenty logiki gry:
+- **`test_entities_creation`**: Sprawdza inicjalizację `Unit`, `Building` oraz `TileMap`.
+- **`test_game_state_logic`**: Sprawdza zasoby startowe oraz poprawne wykrywanie przeszkód (woda/budynki).
+- **`test_pathfinding`**: Weryfikuje algorytm A* pod kątem omijania przeszkód.
+- **`test_unit_movement`**: Testuje przejścia stanów jednostek (`IDLE` -> `MOVING` -> `IDLE`).
+- **`test_camera_logic`**: Weryfikuje ograniczenia kamery (clamping) do granic mapy.
+- **`test_renderer_setup`**: Sprawdza poprawność ładowania palety kolorów z `theme.py`.
 
-### 2. `test_game_state_logic`
-Weryfikuje spójność stanu gry:
-- **Zasoby**: Czy wartości początkowe złota i jedzenia są zgodne ze specyfikacją.
-- **Przeszkody**: Sprawdza, czy `get_obstacles` poprawnie wykrywa wodę oraz zajętość pól przez budynki 2x2.
-
-### 3. `test_pathfinding`
-Testuje algorytm A* w rzucie ortogonalnym (4 kierunki):
-- Sprawdza, czy algorytm potrafi wyznaczyć ścieżkę omijając dynamicznie zdefiniowane przeszkody.
-- Weryfikuje, czy omijanie przeszkód jest logicznie poprawne (ścieżka zawiera przejście przez wolne pole).
-
-### 4. `test_unit_movement`
-Testuje mechanikę ruchu jednostek:
-- Sprawdza przejście stanu z `MOVING` do `IDLE` po osiągnięciu celu.
-- Weryfikuje, czy jednostka przemieszcza się o zadaną odległość w czasie `dt`.
-
-### 5. `test_camera_logic`
-Weryfikuje poprawność klasy `Camera`:
-- Sprawdza, czy `move()` poprawnie ogranicza ruch kamery (clamping) do granic mapy, zapobiegając ucieczce w pustą przestrzeń.
-
-### 6. `test_renderer_setup`
-Weryfikuje konfigurację wizualną:
-- Sprawdza, czy `Renderer` poprawnie pobiera paletę kolorów z modułu `theme.py` (np. kolor trawy czy złota).
+### 2. Testy integracyjne (`test_integration.py`)
+Weryfikują współpracę modułów w środowisku "headless" (bez okna GUI):
+- **`test_renderer_headless`**: Sprawdza, czy system renderowania działa poprawnie bez fizycznego wyświetlacza.
+- **`test_input_handler_quit_event`**: Weryfikuje obsługę zdarzeń systemowych (QUIT).
+- **`test_camera_edge_scrolling_simulation`**: Sprawdza poprawność przesuwania kamery w przestrzeni świata gry.

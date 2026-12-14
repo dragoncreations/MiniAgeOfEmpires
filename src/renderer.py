@@ -14,7 +14,7 @@ class Renderer:
         self.screen: pygame.Surface = screen
         self.tile_size: int = tile_size
 
-    def render(self, camera: Camera, tile_map: TileMap, game_state: GameState, selection_rect: pygame.Rect | None = None) -> None:
+    def render(self, camera: Camera, tile_map: TileMap, game_state: GameState, selection_rect: pygame.Rect | None = None, do_flip: bool = True) -> None:
         """Główna pętla renderująca."""
         self.screen.fill(UI_COLORS["background"])
         tile_w, tile_h = self.tile_size * 2, self.tile_size
@@ -27,7 +27,9 @@ class Renderer:
             self._render_selection_box(selection_rect)
 
         self._render_minimap(game_state, camera)
-        pygame.display.flip()
+
+        if do_flip:
+            pygame.display.flip()
 
     def _render_terrain(self, camera: Camera, tile_map: TileMap, tile_w: int, tile_h: int) -> None:
         """Rysowanie terenu mapy w izometrii."""

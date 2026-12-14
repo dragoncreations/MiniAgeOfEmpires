@@ -1,33 +1,31 @@
-﻿import sys
+﻿import argparse
+import sys
 
 import pygame
 
-from src.config import MAP_HEIGHT, MAP_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, TARGET_FPS, TILE_SIZE, WINDOW_TITLE
-from src.enums import TileType
+from src.config import SCREEN_HEIGHT, SCREEN_WIDTH, TARGET_FPS, TILE_SIZE, WINDOW_TITLE
 from src.game_camera import Camera
 from src.game_state import GameState
 from src.input_handler import InputHandler
 from src.renderer import Renderer
 
 
-def setup_demo_map(game_state: GameState) -> None:
-    """Inicjalizacja demo złoża złota i rzeki na mapie."""
-    game_state.tile_map.set_tile(5, 5, TileType.GOLD.value)
-    game_state.tile_map.set_tile(5, 6, TileType.GOLD.value)
-    for y in range(0, 10):
-        game_state.tile_map.set_tile(7, y, TileType.WATER.value)
-
-
 def main() -> None:
+    # Parsowanie argumentów linii komend
+    parser = argparse.ArgumentParser(description="Mini Age of Empires")
+    parser.add_argument("--map", type=str, required=True, help="Ścieżka do pliku mapy JSON")
+    args = parser.parse_args()
+
     pygame.init()
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     pygame.display.set_caption(WINDOW_TITLE)
     clock = pygame.time.Clock()
 
-    camera = Camera(SCREEN_WIDTH, SCREEN_HEIGHT, TILE_SIZE, map_width=MAP_WIDTH, map_height=MAP_HEIGHT)
+    # 1. Najpierw ładujemy stan gry (plik zawiera wymiary mapy)
+    game_state = GameState(args.map, TILE_SIZE)
 
-    # Inicjalizacja stanu gry z pliku mapy
-    game_state = GameState("assets/map.json", TILE_SIZE)
+    # 2. Inicjalizujemy kamerę wymiarami wczytanej mapy
+    camera = Camera(SCREEN_WIDTH, SCREEN_HEIGHT, TILE_SIZE, map_width=game_state.tile_map.width, map_height=game_state.tile_map.height)
 
     # Centrowanie kamery na pierwszej bazie
     if game_state.buildings:
